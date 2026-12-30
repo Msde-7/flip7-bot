@@ -1,0 +1,248 @@
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <print>
+#include <random>
+#include <string>
+#include <thread>
+#include <vector>
+
+// how many of each card are left. 0 to 12 (corresponding to their point values), then +2 to +10, then x2
+using Deck = std::array<int, 19>;
+
+const Deck full_deck{1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 1, 1, 1, 1, 1};
+const Deck empty_deck{};
+const int x2 = 18;  // last spot in the deck
+
+std::mt19937 rng{std::random_device{}()};
+
+bool is_number(int card) { return card <= 12; }
+int plus_value(int card) { return 2 * (card - 12); }  // card 13 is +2, card 14 is +4 and so on
+
+std::string card_name(int card) {
+    if (is_number(card)) return std::to_string(card);
+    if (card == x2) return "x2";
+    return "+" + std::to_string(plus_value(card));
+}
+
+struct Game;
+struct Player;
+// a strategy looks at the game and says yes or no to another card
+using Strategy = bool (*)(const Game&, const Player&);
+
+struct Player {
+    std::string name;
+    Strategy wants_card;
+    int total = 0;
+    std::vector<int> cards{};
+    bool active = true;
+    bool bust = false;
+
+    void add(int card) {
+        if (is_number(card) && std::ranges::contains(cards, card)) {
+            bust = true;
+            active = false;
+        }
+        cards.push_back(card);  // add it even on a bust so it gets discarded later
+    }
+
+    bool has_seven() const {
+        return !bust && std::ranges::count_if(cards, is_number) == 7;
+    }
+
+    int number_sum() const {
+        int sum = 0;
+        for (int card : cards) {
+            if (is_number(card)) sum += card;
+        }
+        return sum;
+    }
+
+    int score() const {
+        if (bust) return 0;
+        int points = number_sum();
+        if (std::ranges::contains(cards, x2)) points *= 2;  // only doubles the numbers
+        for (int card : cards) {
+            if (!is_number(card) && card != x2) points += plus_value(card);
+        }
+        if (has_seven()) points += 15;
+        return points;
+    }
+};
+
+struct Game {
+    std::vector<Player> players;
+    bool watch = false;
+    Deck deck = full_deck;
+    Deck discard = empty_deck;
+
+    int draw() {
+        // more copies left means more likely to be picked
+        std::discrete_distribution<int> pick(deck.begin(), deck.end());
+        int card = pick(rng);
+        --deck[card];
+        if (deck == empty_deck) std::swap(deck, discard);  // ran out, so reuse the discards
+        return card;
+    }
+
+    bool round_over() const {
+        bool anyone_active = false;
+        for (const Player& p : players) {
+            if (p.has_seven()) return true;
+            if (p.active) anyone_active = true;
+        }
+        return !anyone_active;
+    }
+
+    void play_round(int turn) {
+        for (Player& p : players) {
+            p.cards.clear();
+            p.active = true;
+            p.bust = false;
+            p.add(draw());
+        }
+
+        while (!round_over()) {
+            Player& p = players[turn % players.size()];
+            ++turn;
+            if (!p.active) continue;  // already stopped or bust
+
+            if (p.wants_card(*this, p)) {
+                p.add(draw());
+            } else {
+                p.active = false;
+            }
+            if (watch) show();
+        }
+
+        for (Player& p : players) {
+            p.total += p.score();
+            for (int card : p.cards) ++discard[card];
+        }
+    }
+
+    // keep playing rounds until someone has 200 and is not tied
+    std::string play() {
+        int first = rng() % players.size();
+        while (true) {
+            play_round(first);
+            ++first;  // next player starts the next round
+
+            int best = 0;
+            bool tie = false;
+            std::string winner;
+            for (const Player& p : players) {
+                if (p.total > best) {
+                    best = p.total;
+                    winner = p.name;
+                    tie = false;
+                } else if (p.total == best) {
+                    tie = true;
+                }
+            }
+            if (best >= 200 && !tie) return winner;
+        }
+    }
+
+    // one row per player. # is banked, + is still at risk
+    void show() const {
+        std::print("\x1b[H\x1b[J");  // clears the screen
+        for (const Player& p : players) {
+            std::string bar(p.total / 6, '#');
+            bar += std::string(p.score() / 6, '+');
+
+            std::string hand;
+            for (int card : p.cards) hand += card_name(card) + " ";
+            if (p.bust) hand += "BUST";
+            else if (!p.active) hand += "stay";
+
+            std::println("{:<10}{:>4}  {:<40}{}", p.name, p.total, bar, hand);
+        }
+        std::fflush(stdout);
+        std::this_thread::sleep_for(std::chrono::milliseconds(400));
+    }
+};
+
+// just stop at 25, no thinking about the deck
+bool threshold(const Game&, const Player& me) {
+    return me.number_sum() < 25;
+}
+
+// two ways to say how good a hand is
+using Value = double (*)(const Game&, const Player&);
+
+double points(const Game&, const Player& me) {
+    return me.score();
+}
+
+double win_chance(const Game& game, const Player& me) {
+    int mine = me.total + me.score();
+    std::vector<int> rivals;
+    for (const Player& p : game.players) {
+        if (p.name == me.name) continue;
+        int score = p.score();
+        // still playing, so guess they get at least 20
+        if (p.active) score = std::max(score, 20);
+        rivals.push_back(p.total + score);
+    }
+
+    // close to the end even a small lead matters
+    bool near_end = mine >= 200 || std::ranges::max(rivals) >= 200;
+    double scale = near_end ? 5 : 30;
+
+    // 1 if we are way ahead, close to 0 if we are way behind
+    double sum = 1;
+    for (int rival : rivals) sum += std::exp((rival - mine) / scale);
+    return 1 / sum;
+}
+
+// average value of the hand after one more card
+double after_hit(const Game& game, const Player& me, Value value) {
+    double sum = 0;
+    int left = 0;
+    for (int card = 0; card <= x2; ++card) {
+        if (game.deck[card] == 0) continue;
+        // pretend we drew it and see how good the hand is
+        Player next = me;
+        next.add(card);
+        sum += game.deck[card] * value(game, next);
+        left += game.deck[card];
+    }
+    return sum / left;
+}
+
+// take a card if it gives more points on average
+bool exact(const Game& game, const Player& me) {
+    return after_hit(game, me, points) > points(game, me);
+}
+
+// same thing but with the chance to win, so it takes risks when behind
+bool win_odds(const Game& game, const Player& me) {
+    return after_hit(game, me, win_chance) > win_chance(game, me);
+}
+
+int main(int argc, char** argv) {
+    const std::vector<Player> players{{"threshold", threshold}, {"exact", exact}, {"win odds", win_odds}};
+
+    // no number given, so just show one game
+    if (argc < 2) {
+        Game game{players, true};
+        std::string winner = game.play();
+        std::println("\n{} wins", winner);
+        return 0;
+    }
+
+    int games = std::stoi(argv[1]);
+    std::map<std::string, int> wins;
+    for (int i = 0; i < games; ++i) {
+        Game game{players};
+        ++wins[game.play()];
+    }
+    for (const Player& p : players) {
+        double percent = 100.0 * wins[p.name] / games;
+        std::println("{:<10} {:4.1f}%", p.name, percent);
+    }
+}

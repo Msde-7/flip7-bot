@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 910 372" width="910" height="372">
+<rect width="910" height="372" fill="#fff"/>
+<text x="30" y="36" font-family="Arial, sans-serif" font-size="18" fill="#111">Same hand for all three. You have 170 points banked, and a rival has finished on 205.</text>
+<rect x="30" y="60" width="270" height="290" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="50" y="96" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold">Threshold</text>
+<text x="50" y="124" font-family="Arial, sans-serif" font-size="17" fill="#111">How big is my hand?</text>
+<rect x="50" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="72" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">12</text>
+<rect x="104" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="126" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">9</text>
+<rect x="158" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="180" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">4</text>
+<text x="50" y="240" font-family="Arial, sans-serif" font-size="17" fill="#111">12 + 9 + 4 = 25</text>
+<text x="50" y="266" font-family="Arial, sans-serif" font-size="17" fill="#111">25 is the limit</text>
+<rect x="30" y="296" width="270" height="54" fill="#eee" stroke="#111" stroke-width="2"/>
+<text x="165" y="330" font-family="Arial, sans-serif" font-size="20" fill="#111" font-weight="bold" text-anchor="middle">Stop</text>
+<rect x="320" y="60" width="270" height="290" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="340" y="96" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold">Exact</text>
+<text x="340" y="124" font-family="Arial, sans-serif" font-size="17" fill="#111">What scores more points?</text>
+<rect x="340" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="362" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">12</text>
+<rect x="394" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="416" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">9</text>
+<rect x="448" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="470" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">4</text>
+<text x="340" y="240" font-family="Arial, sans-serif" font-size="17" fill="#111">Stop gives 25</text>
+<text x="340" y="266" font-family="Arial, sans-serif" font-size="17" fill="#111">A card gives 24.0</text>
+<rect x="320" y="296" width="270" height="54" fill="#eee" stroke="#111" stroke-width="2"/>
+<text x="455" y="330" font-family="Arial, sans-serif" font-size="20" fill="#111" font-weight="bold" text-anchor="middle">Stop</text>
+<rect x="610" y="60" width="270" height="290" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="630" y="96" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold">Win odds</text>
+<text x="630" y="124" font-family="Arial, sans-serif" font-size="17" fill="#111">What wins the game?</text>
+<rect x="630" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="652" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">12</text>
+<rect x="684" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="706" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">9</text>
+<rect x="738" y="144" width="44" height="62" fill="#fff" stroke="#111" stroke-width="2"/>
+<text x="760" y="183" font-family="Arial, sans-serif" font-size="22" fill="#111" font-weight="bold" text-anchor="middle">4</text>
+<text x="630" y="240" font-family="Arial, sans-serif" font-size="17" fill="#111">Stop leaves me on 195</text>
+<text x="630" y="266" font-family="Arial, sans-serif" font-size="17" fill="#111">195 loses to 205</text>
+<rect x="610" y="296" width="270" height="54" fill="#ffe98a" stroke="#111" stroke-width="2"/>
+<text x="745" y="330" font-family="Arial, sans-serif" font-size="20" fill="#111" font-weight="bold" text-anchor="middle">Take a card</text>
+</svg>
