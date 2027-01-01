@@ -78,6 +78,7 @@ struct Game {
     bool watch = false;
     Deck deck = full_deck;
     Deck discard = empty_deck;
+    int turn = 0;
 
     int draw() {
         // more copies left means more likely to be picked
@@ -97,7 +98,7 @@ struct Game {
         return !anyone_active;
     }
 
-    void play_round(int turn) {
+    void play_round(int first) {
         for (Player& p : players) {
             p.cards.clear();
             p.active = true;
@@ -105,6 +106,17 @@ struct Game {
             p.add(draw());
         }
 
+        turn = first;
+        finish_round();
+
+        for (Player& p : players) {
+            p.total += p.score();
+            for (int card : p.cards) ++discard[card];
+        }
+    }
+
+    // also used by monte carlo to finish a round that already started
+    void finish_round() {
         while (!round_over()) {
             Player& p = players[turn % players.size()];
             ++turn;
@@ -117,11 +129,7 @@ struct Game {
             }
             if (watch) show();
         }
-
-        for (Player& p : players) {
-            p.total += p.score();
-            for (int card : p.cards) ++discard[card];
-        }
+        for (Player& p : players) p.active = false;  // someone with seven stops everyone
     }
 
     // keep playing rounds until someone has 200 and is not tied
@@ -159,7 +167,7 @@ struct Game {
             if (p.bust) hand += "BUST";
             else if (!p.active) hand += "stay";
 
-            std::println("{:<10}{:>4}  {:<40}{}", p.name, p.total, bar, hand);
+            std::println("{:<12}{:>4}  {:<40}{}", p.name, p.total, bar, hand);
         }
         std::fflush(stdout);
         std::this_thread::sleep_for(std::chrono::milliseconds(400));
@@ -224,8 +232,35 @@ bool win_odds(const Game& game, const Player& me) {
     return after_hit(game, me, win_chance) > win_chance(game, me);
 }
 
+// finish the round 100 times and average our chance to win
+double simulate(const Game& game, const Player& me, bool hit) {
+    const int tries = 100;
+    double sum = 0;
+    for (int i = 0; i < tries; ++i) {
+        Game copy = game;
+        copy.watch = false;
+        for (Player& p : copy.players) {
+            p.wants_card = threshold;  // fast and good enough for a guess
+            if (p.name != me.name) continue;
+            if (hit) p.add(copy.draw());
+            else p.active = false;
+        }
+        copy.finish_round();
+        for (const Player& p : copy.players) {
+            if (p.name == me.name) sum += win_chance(copy, p);
+        }
+    }
+    return sum / tries;
+}
+
+// no math for what the rivals might do, just try it out both ways
+bool monte_carlo(const Game& game, const Player& me) {
+    return simulate(game, me, true) > simulate(game, me, false);
+}
+
 int main(int argc, char** argv) {
-    const std::vector<Player> players{{"threshold", threshold}, {"exact", exact}, {"win odds", win_odds}};
+    const std::vector<Player> players{
+        {"threshold", threshold}, {"exact", exact}, {"win odds", win_odds}, {"monte carlo", monte_carlo}};
 
     // no number given, so just show one game
     if (argc < 2) {
@@ -243,6 +278,6 @@ int main(int argc, char** argv) {
     }
     for (const Player& p : players) {
         double percent = 100.0 * wins[p.name] / games;
-        std::println("{:<10} {:4.1f}%", p.name, percent);
+        std::println("{:<12} {:4.1f}%", p.name, percent);
     }
 }
