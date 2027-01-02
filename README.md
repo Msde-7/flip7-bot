@@ -10,7 +10,15 @@ On your turn you take a card or stop. If you draw a number you already have, you
 
 ![One turn with a hand of 12, 9 and 4](images/turn.png)
 
-The action cards (Freeze, Flip Three and Second Chance) are currently not yet implemented.
+There are also three of each action card.
+
+| Card | What it does |
+|---|---|
+| Freeze | The player who gets it banks their points and is out of the round |
+| Flip Three | The player who gets it has to take three cards |
+| Second Chance | Saves you from one bust |
+
+You choose who gets a Freeze or a Flip Three. All four bots play them on the rival with the most points.
 
 ## Run it
 
@@ -27,15 +35,15 @@ Watch one game.
 ```
 
 ```text
-threshold     29  ####                                    10 9 10 BUST
-exact        101  ################+++                     12 11 stay
-win odds     170  ############################+++++       7 10 12 +4 stay
-monte carlo   97  ################++++++++++++++++++      5 10 x2 9 +2 6 2 4 11
+threshold    184  ##############################++++++    2 5 flip3 7 10 12 stay
+exact        130  #####################                   11 11 BUST
+win odds     152  #########################               +4 10 6 6 BUST
+monte carlo  178  #############################+          2nd +2 7 2 freeze
 
-monte carlo wins
+threshold wins
 ```
 
-`#` is points in the bank and `+` is points still at risk.
+`#` is points in the bank and `+` is points from this round. `2nd` is a Second Chance.
 
 Play 1,000 games and see who wins the most. This takes a little while because monte carlo is slow.
 
@@ -49,7 +57,7 @@ Every game has four players, one for each strategy. A player's rivals are the ot
 
 | Name | How it decides |
 |---|---|
-| threshold | Stops when its number cards add up to 25 |
+| threshold | Stops when its number cards add up to 25, unless it has a Second Chance |
 | exact | Takes a card if that gives more points on average |
 | win odds | Takes a card if that gives a better chance to win the game |
 | monte carlo | Plays out the rest of the round 100 times each way and picks the better one |
@@ -60,6 +68,4 @@ Every game has four players, one for each strategy. A player's rivals are the ot
 
 ![Win rates for the four strategies](images/wins.png)
 
-Win odds comes out on top because it also looks at the other players. It takes risks when it is behind and plays safe when it is ahead.
-
-Monte carlo comes second. It looks at the other players too, but it goes by only 100 random tries, so close calls partly come down to luck.
+Win odds and monte carlo are about even. They both look at the other players, so they take risks when they are behind and play safe when they are ahead. Threshold and exact only look at their own cards.
